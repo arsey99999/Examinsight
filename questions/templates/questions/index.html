@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamInsight - 기출 분석 프로토타입</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background: white;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* 왼쪽: 문제 영역 */
+        main {
+            flex: 1;
+            padding: 3rem;
+            overflow-y: auto;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .question-card {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .question-meta {
+            font-size: 0.875rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .choices {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .choice {
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .choice:hover {
+            border-color: var(--primary-color);
+            background-color: #eff6ff;
+        }
+
+        .choice-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 0.875rem;
+        }
+
+        /* 오른쪽: 해설 사이드바 */
+        aside {
+            width: 450px;
+            background: white;
+            border-left: 1px solid var(--border-color);
+            padding: 2rem;
+            overflow-y: auto;
+            display: none; /* 초기에는 숨김 */
+        }
+
+        aside.active {
+            display: block;
+        }
+
+        .explanation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 0.5rem;
+        }
+
+        /* 용어 툴팁 스타일 */
+        .term-highlight {
+            border-bottom: 2px dashed var(--primary-color);
+            cursor: help;
+            position: relative;
+            background-color: #fef9c3;
+        }
+
+        .tooltip {
+            visibility: hidden;
+            width: 250px;
+            background-color: #334155;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 12px;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -125px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.875rem;
+            font-weight: normal;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        .term-highlight:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .btn-exp {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 2rem;
+        }
+
+        .choice-explanation {
+            margin-top: 1.5rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .choice-item-exp {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background: #f1f5f9;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-weight: bold; font-size: 1.5rem; color: var(--primary-color);">ExamInsight</div>
+    <nav>
+        <span style="margin-right: 1rem;">경찰 기출 2024년 1회</span>
+        <strong>홍길동님 환영합니다</strong>
+    </nav>
+</header>
+
+<div class="container">
+    <main>
+        {% if question %}
+        <div class="question-card">
+            <div class="question-meta">
+                {{ question.subject.name }} | {{ question.number }}번
+            </div>
+            <div class="question-text" id="question-content">
+                {{ question.text }}
+            </div>
+
+            <div class="choices">
+                {% for choice in choices %}
+                <div class="choice">
+                    <span class="choice-num">{{ choice.number }}</span>
+                    <span class="choice-text">{{ choice.content }}</span>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button class="btn-exp" onclick="toggleExplanation()">해설 보기</button>
+        </div>
+        {% else %}
+        <p>문제가 없습니다. seed_data.py를 실행해주세요.</p>
+        {% endif %}
+    </main>
+
+    <aside id="explanation-sidebar">
+        <div class="explanation-header">
+            <h3>상세 해설</h3>
+            <button onclick="toggleExplanation()" style="background:none; border:none; cursor:pointer; font-size: 1.5rem;">&times;</button>
+        </div>
+        
+        <div style="margin-bottom: 2rem;">
+            <strong>정답: {{ question.answer }}번</strong>
+            <p style="color: #475569; line-height: 1.6; margin-top: 1rem;">
+                {{ explanation.full_text }}
+            </p>
+        </div>
+
+        <h4>선지별 해설</h4>
+        <div class="choice-explanation">
+            {% for num, exp in explanation.choice_explanations.items %}
+            <div class="choice-item-exp">
+                <strong>{{ num }}번 선지:</strong><br>
+                {{ exp }}
+            </div>
+            {% endfor %}
+        </div>
+    </aside>
+</div>
+
+<script>
+    function toggleExplanation() {
+        const sidebar = document.getElementById('explanation-sidebar');
+        sidebar.classList.toggle('active');
+    }
+
+    // 용어 자동 하이라이트 (DB에 등록된 용어가 지문에 있으면 툴팁 적용)
+    const terms = [
+        {% for term in terms %}
+        { word: "{{ term.word }}", definition: "{{ term.definition|escapejs }}" },
+        {% endfor %}
+    ];
+
+    const contentArea = document.getElementById('question-content');
+    let text = contentArea.innerHTML;
+
+    terms.forEach(term => {
+        const regex = new RegExp(term.word, 'g');
+        text = text.replace(regex, `<span class="term-highlight">${term.word}<span class="tooltip"><strong>${term.word}</strong>: ${term.definition}</span></span>`);
+    });
+
+    contentArea.innerHTML = text;
+</script>
+
+</body>
+</html>
